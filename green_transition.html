@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geospatial Inequality in the Green Transition</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 { font-size: 1.8rem; margin-bottom: 5px; color: #2c3e50; }
+        p.subtitle { color: #7f8c8d; margin-bottom: 15px; font-style: italic; }
+        
+        /* Slider Controls */
+        .controls {
+            width: 800px;
+            background: white;
+            padding: 20px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .slider-header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        input[type=range] {
+            width: 100%;
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px; width: 24px;
+            border-radius: 50%;
+            background: #27ae60;
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 8px;
+            cursor: pointer;
+            background: #dfe4ea;
+            border-radius: 4px;
+        }
+        
+        /* SVG Styling */
+        svg { background-color: #ffffff; border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.08); }
+        .city-bg { fill: #fbfcfc; stroke: #e6e9ed; stroke-width: 2; rx: 15; }
+        .road { fill: none; stroke: #dfe4ea; stroke-width: 14; stroke-linecap: round; }
+        
+        /* Econometric Rings */
+        .ring-treat { fill: none; stroke: #e74c3c; stroke-width: 1.5; stroke-dasharray: 6, 4; opacity: 0.8; }
+        .ring-control { fill: none; stroke: #3498db; stroke-width: 1.5; stroke-dasharray: 6, 4; opacity: 0.8; }
+
+        /* Power Transmission */
+        .power-line { fill: none; stroke: #bdc3c7; stroke-width: 5; opacity: 0.3; }
+        .power-line.active {
+            stroke: #f1c40f; opacity: 1; stroke-dasharray: 12, 12;
+            animation: electricityFlow 1s linear infinite;
+        }
+        @keyframes electricityFlow { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+
+        /* Pollution Clouds */
+        .pollution {
+            transition: r 0.1s linear, opacity 0.1s linear, fill 0.1s linear; 
+            pointer-events: none; 
+        }
+
+        /* Charging Stations */
+        .charger { transition: opacity 0.3s; opacity: 0.1; }
+        .charger.active { opacity: 1; }
+
+        /* Vehicle Icons */
+        .car-symbol { stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+        .ice-symbol { stroke: #c0392b; }
+        .ev-symbol { stroke: #27ae60; }
+        .car-layer { transition: opacity 0.3s ease; }
+
+        /* Infrastructure Icons */
+        .plant-body { fill: #7f8c8d; }
+        .plant-stack { fill: #34495e; }
+
+        /* Narrative Box */
+        #narrative {
+            width: 820px; margin-top: 20px; padding: 20px; background: #fff;
+            border-left: 6px solid #27ae60; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            font-size: 1.05rem; line-height: 1.6; min-height: 80px;
+        }
+        #narrative em { color: #e74c3c; font-style: normal; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h1>Geospatial Inequality in the Green Transition</h1>
+    <p class="subtitle">Pollution Redistribution from Electric Vehicles</p>
+
+    <div class="controls">
+        <div class="slider-header">
+            <span>0% (City A: All Fossil Fuel)</span>
+            <span id="ev-label">City A EV Penetration: 0%</span>
+            <span>Inter-City Transmission</span>
+        </div>
+        <input type="range" id="ev-slider" min="0" max="100" value="0">
+    </div>
+
+    <svg width="1000" height="600" viewBox="0 0 1000 600">
+        <defs>
+            <filter id="pollutionBlur" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="18" />
+            </filter>
+            <filter id="regionalBlur" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="35" />
+            </filter>
+
+            <g id="ice-icon" class="car-symbol ice-symbol" transform="translate(-15,-10)">
+                <path d="M 5 15 L 10 15 L 12 10 L 25 10 L 28 15 L 32 15 A 3 3 0 0 1 35 18 L 35 22 A 3 3 0 0 1 32 25 L 5 25 A 3 3 0 0 1 2 22 L 2 18 A 3 3 0 0 1 5 15 Z"/>
+                <circle cx="8" cy="25" r="3" fill="#fff" />
+                <circle cx="29" cy="25" r="3" fill="#fff" />
+            </g>
+            
+            <g id="ev-icon" class="car-symbol ev-symbol" transform="translate(-15,-10)">
+                <path d="M 2 22 L 7 15 C 10 10, 25 10, 28 15 L 32 18 A 4 4 0 0 1 35 22 L 35 23 A 2 2 0 0 1 33 25 L 5 25 A 3 3 0 0 1 2 22 Z"/>
+                <circle cx="8" cy="25" r="3" fill="#fff" />
+                <circle cx="29" cy="25" r="3" fill="#fff" />
+                <path d="M 18 12 L 16 16 L 19 16 L 17 20" stroke="#f1c40f" stroke-width="1" />
+            </g>
+
+            <g id="charger-icon" transform="scale(0.8)">
+                <rect x="0" y="5" width="20" height="30" rx="3" fill="#bdc3c7"/>
+                <rect x="4" y="9" width="12" height="15" fill="#fff"/>
+                <path d="M 10 11 L 8 15 L 12 15 L 10 19" fill="#27ae60"/>
+            </g>
+
+            <path id="p0" d="M 70 120 L 220 120 L 220 270 L 370 270" />
+            <path id="p1" d="M 370 120 L 70 120 L 70 270 L 220 270" />
+            <path id="p2" d="M 220 270 L 220 120 L 370 120" />
+            <path id="p3" d="M 70 270 L 370 270" />
+            <path id="p4" d="M 370 220 L 70 220" />
+            <path id="p5" d="M 70 70 L 370 70" />
+            <path id="p6" d="M 220 70 L 220 270" />
+            <path id="p7" d="M 70 120 L 370 120" />
+
+            <path id="p8" d="M 600 120 L 750 120 L 750 270 L 900 270" />
+            <path id="p9" d="M 900 120 L 600 120 L 600 270 L 750 270" />
+            <path id="p10" d="M 750 270 L 750 120 L 900 120" />
+            <path id="p11" d="M 600 270 L 900 270" />
+        </defs>
+
+        <rect x="30" y="30" width="400" height="540" class="city-bg" />
+        <text x="230" y="60" text-anchor="middle" font-weight="bold" font-size="16" fill="#2c3e50">City A (Wealthy Demand Center)</text>
+
+        <g class="road-network">
+            <path class="road" d="M 70 70 L 370 70" />
+            <path class="road" d="M 70 120 L 370 120" />
+            <path class="road" d="M 70 220 L 370 220" />
+            <path class="road" d="M 70 270 L 370 270" />
+            <path class="road" d="M 70 70 L 70 270" />
+            <path class="road" d="M 220 70 L 220 270" />
+            <path class="road" d="M 370 70 L 370 270" />
+        </g>
+
+        <use href="#charger-icon" x="60" y="95" class="charger" />
+        <use href="#charger-icon" x="355" y="95" class="charger" />
+        <use href="#charger-icon" x="210" y="245" class="charger" />
+        <use href="#charger-icon" x="60" y="245" class="charger" />
+
+        <rect id="city-b-bg" x="550" y="30" width="400" height="540" class="city-bg" />
+        <text x="750" y="60" text-anchor="middle" font-weight="bold" font-size="16" fill="#2c3e50">City B (Inland Export Region)</text>
+
+        <g class="road-network">
+            <path class="road" d="M 600 70 L 900 70" />
+            <path class="road" d="M 600 120 L 900 120" />
+            <path class="road" d="M 600 220 L 900 220" />
+            <path class="road" d="M 600 270 L 900 270" />
+            <path class="road" d="M 600 70 L 600 270" />
+            <path class="road" d="M 750 70 L 750 270" />
+            <path class="road" d="M 900 70 L 900 270" />
+        </g>
+        
+        <circle id="pol-urban" cx="230" cy="170" r="110" fill="#7f8c8d" opacity="0.6" class="pollution" filter="url(#pollutionBlur)" />
+        <circle id="pol-local" cx="230" cy="460" r="30" fill="#7f8c8d" opacity="0.3" class="pollution" filter="url(#pollutionBlur)" />
+        
+        <circle id="pol-urban-b" cx="750" cy="170" r="110" fill="#7f8c8d" opacity="0.6" class="pollution" filter="url(#pollutionBlur)" />
+        <circle id="pol-remote-regional" cx="750" cy="460" r="0" fill="#5d4037" opacity="0" class="pollution" filter="url(#regionalBlur)" />
+        <circle id="pol-remote" cx="750" cy="460" r="40" fill="#7f8c8d" opacity="0.3" class="pollution" filter="url(#pollutionBlur)" />
+
+        <circle cx="230" cy="460" r="100" class="ring-control" />
+        <text x="230" y="350" text-anchor="middle" font-size="11" fill="#3498db">Control: 20-50km</text>
+        <circle cx="230" cy="460" r="45" class="ring-treat" />
+        <text x="230" y="405" text-anchor="middle" font-size="11" fill="#e74c3c">Treat: 0-10km</text>
+
+        <circle cx="750" cy="460" r="100" class="ring-control" />
+        <text x="750" y="350" text-anchor="middle" font-size="11" fill="#3498db">Control: 20-50km</text>
+        <circle cx="750" cy="460" r="45" class="ring-treat" />
+        <text x="750" y="405" text-anchor="middle" font-size="11" fill="#e74c3c">Treat: 0-10km</text>
+
+        <g transform="translate(190, 430)">
+            <rect x="0" y="15" width="80" height="45" rx="3" class="plant-body"/>
+            <rect x="10" y="0" width="15" height="45" class="plant-stack"/>
+            <rect x="55" y="-15" width="15" height="60" class="plant-stack"/>
+            <text x="40" y="80" text-anchor="middle" font-size="14" fill="#2c3e50">Local Peaker Plant</text>
+        </g>
+
+        <g transform="translate(710, 430)">
+            <rect x="0" y="15" width="80" height="45" rx="3" class="plant-body"/>
+            <rect x="10" y="0" width="15" height="45" class="plant-stack"/>
+            <rect x="55" y="-15" width="15" height="60" class="plant-stack"/>
+            <text x="40" y="80" text-anchor="middle" font-size="14" fill="#2c3e50">Baseload Coal Plant</text>
+        </g>
+
+        <path id="grid-line" class="power-line" d="M 710 440 Q 490 310, 270 440" />
+        <text x="490" y="340" text-anchor="middle" font-size="12" fill="#7f8c8d" font-weight="bold">UHV Grid Connection</text>
+
+        <g id="vehicle-layer"></g>
+    </svg>
+
+    <div id="narrative">Move the slider to begin the simulation.</div>
+
+    <script>
+        const slider = document.getElementById('ev-slider');
+        const evLabel = document.getElementById('ev-label');
+        const narrativeBox = document.getElementById('narrative');
+        const vehicleLayer = document.getElementById('vehicle-layer');
+        
+        const polUrban = document.getElementById('pol-urban');
+        const polLocal = document.getElementById('pol-local');
+        const polRemote = document.getElementById('pol-remote');
+        const polRemoteRegional = document.getElementById('pol-remote-regional');
+        const gridLine = document.getElementById('grid-line');
+        const chargers = document.querySelectorAll('.charger');
+
+        const numCarsA = 8;
+        const numCarsB = 4;
+        let carElementsA = [];
+        let carElementsB = [];
+
+        function createCar(pathId, isCityB = false) {
+            const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            
+            const useICE = document.createElementNS("http://www.w3.org/2000/svg", "use");
+            useICE.setAttributeNS("http://www.w3.org/1999/xlink", "href", "#ice-icon");
+            useICE.classList.add('car-layer');
+            
+            const useEV = document.createElementNS("http://www.w3.org/2000/svg", "use");
+            useEV.setAttributeNS("http://www.w3.org/1999/xlink", "href", "#ev-icon");
+            useEV.classList.add('car-layer');
+            useEV.setAttribute('opacity', '0');
+
+            g.appendChild(useICE);
+            g.appendChild(useEV);
+
+            const animateMotion = document.createElementNS("http://www.w3.org/2000/svg", "animateMotion");
+            const dur = 4 + Math.random() * 4; 
+            animateMotion.setAttribute("dur", `${dur}s`);
+            animateMotion.setAttribute("begin", `-${Math.random() * 5}s`);
+            animateMotion.setAttribute("repeatCount", "indefinite");
+            animateMotion.setAttribute("rotate", "auto");
+            
+            const mpath = document.createElementNS("http://www.w3.org/2000/svg", "mpath");
+            mpath.setAttributeNS("http://www.w3.org/1999/xlink", "href", `#${pathId}`);
+            
+            animateMotion.appendChild(mpath);
+            g.appendChild(animateMotion);
+            vehicleLayer.appendChild(g);
+
+            return { ice: useICE, ev: useEV, isCityB: isCityB };
+        }
+
+        function initVehicles() {
+            for (let i = 0; i < numCarsA; i++) {
+                carElementsA.push(createCar(`p${i}`, false));
+            }
+            for (let i = 0; i < numCarsB; i++) {
+                carElementsB.push(createCar(`p${8 + (i % 4)}`, true));
+            }
+        }
+
+        function updateSimulation() {
+            const val = parseInt(slider.value);
+            evLabel.innerText = `City A EV Penetration: ${val}%`;
+
+            const carsToSwapA = Math.round((val / 100) * numCarsA);
+            carElementsA.forEach((car, index) => {
+                if (index < carsToSwapA) {
+                    car.ice.setAttribute('opacity', '0');
+                    car.ev.setAttribute('opacity', '1');
+                } else {
+                    car.ice.setAttribute('opacity', '1');
+                    car.ev.setAttribute('opacity', '0');
+                }
+            });
+
+            chargers.forEach(c => c.classList.toggle('active', val > 0));
+
+            const urbanR = 110 - (val * 0.7); 
+            const urbanOp = 0.6 - (val * 0.004); 
+            polUrban.setAttribute('r', Math.max(0, urbanR));
+            polUrban.setAttribute('opacity', Math.max(0, urbanOp));
+
+            let localR = 30;
+            if (val <= 50) {
+                localR = 30 + (val * 0.8); 
+            } else {
+                localR = 70 - ((val - 50) * 0.2); 
+            }
+            polLocal.setAttribute('r', localR);
+            polLocal.setAttribute('opacity', val === 0 ? 0.3 : Math.min(0.8, 0.3 + val * 0.01));
+            polLocal.setAttribute('fill', val > 20 ? '#2c3e50' : '#7f8c8d');
+
+            let remoteR = 40;
+            if (val > 50) {
+                remoteR = 40 + ((val - 50) * 1.5); 
+                gridLine.classList.add('active');
+                polRemote.setAttribute('fill', '#2c3e50');
+                
+                const shadeR = (val - 50) * 4.5; 
+                const shadeOp = (val - 50) * 0.012; 
+                polRemoteRegional.setAttribute('r', shadeR);
+                polRemoteRegional.setAttribute('opacity', shadeOp);
+                
+            } else {
+                gridLine.classList.remove('active');
+                polRemote.setAttribute('fill', '#7f8c8d');
+                polRemoteRegional.setAttribute('r', 0);
+                polRemoteRegional.setAttribute('opacity', 0);
+            }
+            polRemote.setAttribute('r', remoteR);
+            polRemote.setAttribute('opacity', val <= 50 ? 0.3 : Math.min(0.9, 0.3 + (val - 50) * 0.015));
+
+            if (val === 0) {
+                narrativeBox.innerHTML = "<strong>Baseline:</strong> Identical power infrastructure exists in both cities. Both rely on ICE vehicles, suffering localized urban smog. No significant 'Treat' vs 'Control' difference.";
+            } else if (val < 50) {
+                narrativeBox.innerHTML = `<strong>Intra-City Leakage (${val}% EV):</strong> City A greens its roads. The urban center clears up, but charging demand strains the local grid. <em>Notice the Treat ring around City A's Plant:</em> Point-source pollution rises sharply relative to its Control ring.`;
+                narrativeBox.style.borderLeftColor = "#f1c40f"; 
+            } else if (val === 50) {
+                narrativeBox.innerHTML = "<strong>Grid Capacity Reached:</strong> The local peaker plant is maxed out. To prevent blackouts, City A activates the UHV transmission line to import baseload electricity from City B.";
+            } else {
+                narrativeBox.innerHTML = `<strong>Inter-City Spillovers (${val}% EV):</strong> Notice how the identical plant in City B now generates a massive emissions plume, severely degrading the region's overall air quality. This visualizes the <strong>Environmental Justice penalty</strong>.`;
+                narrativeBox.style.borderLeftColor = "#e74c3c"; 
+            }
+        }
+
+        initVehicles();
+        slider.addEventListener('input', updateSimulation);
+        updateSimulation(); 
+
+    </script>
+</body>
+</html>
